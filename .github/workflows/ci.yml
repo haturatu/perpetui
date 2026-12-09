@@ -204,6 +204,7 @@ jobs:
           context: .
           load: true
           tags: perpetui:ci
+          no-cache-filters: runtime-base
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Scan image with Trivy
