@@ -139,6 +139,18 @@ async def test_reconnecting_positions_poll_rest_without_restarting_stream():
         assert app.query_one("#positions-pane").border_title == " OPEN POSITIONS "
 
 
+async def test_periodic_refresh_skips_unmounted_chart():
+    app = TradingApp(DemoClient(), refresh_seconds=3600)
+    async with app.run_test() as pilot:
+        await settle(app, pilot)
+        assert app.market is not None
+        await app.query_one("#chart-pane").remove()
+
+        app.refresh_data()
+
+        assert not list(app.workers)
+
+
 @pytest.mark.parametrize("fail", [False, True])
 async def test_late_fallback_cannot_overwrite_recovered_position_stream(fail):
     class DelayedPositions(StreamingPositions):
