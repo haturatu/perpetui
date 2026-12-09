@@ -10,7 +10,13 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/perpetui ./cmd/per
 
 FROM ghcr.io/astral-sh/uv:0.10.4 AS uv
 
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-bookworm AS runtime-base
+# Apply Debian fixes that may be newer than the published Python image.
+RUN apt-get update \
+    && apt-get upgrade --yes \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM runtime-base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/perpetui/venv
