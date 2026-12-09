@@ -584,7 +584,7 @@ class TradingApp(ChartWorkspace, App[None]):
         return self._entry_for(self.symbol, self.charts[0].hub.client.exchange.lower())
 
     def refresh_data(self) -> None:
-        if self._switching or self._closing:
+        if self._switching or not self._view_ready():
             return
         for panel in self.query(ExtraChart):
             panel.refresh_data()
