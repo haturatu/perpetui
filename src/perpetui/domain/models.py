@@ -32,9 +32,9 @@ class Position:
     side: str
     contracts: Decimal
     entry: Decimal
-    liquidation: Decimal
-    leverage: int
-    margin: Decimal
+    liquidation: Decimal | None
+    leverage: int | Decimal | None
+    margin: Decimal | None
     margin_mode: str
     mark: Decimal | None = None
     contract_size: Decimal | None = None
@@ -65,7 +65,11 @@ class Position:
         if self.reported_roe is not None:
             return self.reported_roe
         pnl = self.pnl
-        return pnl / self.margin * 100 if pnl is not None and self.margin > 0 else None
+        return (
+            pnl / self.margin * 100
+            if pnl is not None and self.margin is not None and self.margin > 0
+            else None
+        )
 
 
 @dataclass(frozen=True)
