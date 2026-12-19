@@ -26,7 +26,7 @@ class Candle:
     high: Decimal
     low: Decimal
     close: Decimal
-    volume: Decimal
+    volume: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ class Market:
     candles: list[Candle]
     last: Decimal
     mark: Decimal
-    change: Decimal
+    change: Decimal | None
     high: Decimal | None
     low: Decimal | None
     amount: Decimal

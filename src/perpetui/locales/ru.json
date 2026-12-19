@@ -61,6 +61,7 @@
   "Positions unavailable · press r to retry": "Позиции недоступны · нажмите r для повтора",
   "Chart unavailable · press r to retry": "График недоступен · нажмите r для повтора",
   "Loading {symbol} · {interval}…": "Загрузка {symbol} · {interval}…",
+  "Sampled mark": "Замеры маркировочной цены",
   "Mark {mark}   High {high}   Low {low}   Turnover {amount}": "Марк. {mark}   Макс. {high}   Мин. {low}   Оборот {amount}",
   "Public market mode · configure mexc-cli or MEXC_API_KEY / MEXC_API_SECRET": "Режим публичного рынка · настройте mexc-cli или MEXC_API_KEY / MEXC_API_SECRET",
   "Public market mode · configure hl or HYPERLIQUID_WALLET_ADDRESS": "Режим публичного рынка · настройте hl или HYPERLIQUID_WALLET_ADDRESS",

@@ -61,6 +61,7 @@
   "Positions unavailable · press r to retry": "無法取得持倉 · 按 r 重試",
   "Chart unavailable · press r to retry": "無法取得圖表 · 按 r 重試",
   "Loading {symbol} · {interval}…": "正在載入 {symbol} · {interval}…",
+  "Sampled mark": "取樣標記價格",
   "Mark {mark}   High {high}   Low {low}   Turnover {amount}": "標記價格 {mark}   最高 {high}   最低 {low}   成交額 {amount}",
   "Public market mode · configure mexc-cli or MEXC_API_KEY / MEXC_API_SECRET": "公開行情模式 · 請設定 mexc-cli 或 MEXC_API_KEY / MEXC_API_SECRET",
   "Public market mode · configure hl or HYPERLIQUID_WALLET_ADDRESS": "公開行情模式 · 請設定 hl 或 HYPERLIQUID_WALLET_ADDRESS",

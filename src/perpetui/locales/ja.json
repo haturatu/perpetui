@@ -61,6 +61,7 @@
   "Positions unavailable · press r to retry": "ポジションを取得できません · r で再試行",
   "Chart unavailable · press r to retry": "チャートを取得できません · r で再試行",
   "Loading {symbol} · {interval}…": "{symbol} · {interval} を取得中…",
+  "Sampled mark": "観測した評価価格",
   "Mark {mark}   High {high}   Low {low}   Turnover {amount}": "評価価格 {mark}   高値 {high}   安値 {low}   売買代金 {amount}",
   "Public market mode · configure mexc-cli or MEXC_API_KEY / MEXC_API_SECRET": "公開相場モード · mexc-cli または MEXC_API_KEY / MEXC_API_SECRET を設定してください",
   "Public market mode · configure hl or HYPERLIQUID_WALLET_ADDRESS": "公開相場モード · hl または HYPERLIQUID_WALLET_ADDRESS を設定してください",

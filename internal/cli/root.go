@@ -90,7 +90,7 @@ func registerCompletions(root *cobra.Command) {
 	flagCompletion := map[string][]string{
 		"lang":     {"en", "ja", "ru", "zh-cn", "zh-tw"},
 		"demo":     {"single", "portfolio"},
-		"exchange": {"hyperliquid", "hl", "lighter", "lt", "mexc", "extended", "dydx", "bybit", "binance", "okx", "aster", "gate", "gateio"},
+		"exchange": {"hyperliquid", "hl", "lighter", "lt", "mexc", "extended", "dydx", "bybit", "binance", "okx", "aster", "gate", "variational", "gateio"},
 		"interval": {"1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"},
 	}
 	for name, values := range flagCompletion {

@@ -730,9 +730,13 @@ class TradingApp(ChartWorkspace, App[None]):
             return
         text = Text()
         text.append(market.symbol.replace("_", " / "), style="bold #e4edf8")
-        text.append("  " + price(market.last), style=f"bold {UP if market.change >= 0 else DOWN}")
-        text.append(f"  {market.change:+.2f}%", style=UP if market.change >= 0 else DOWN)
-        text.append("  24h\n", style=MUTED)
+        if market.change is None:
+            text.append("  " + price(market.mark) + "  ·  " + _("Sampled mark"), style=ACCENT)
+        else:
+            color = UP if market.change >= 0 else DOWN
+            text.append("  " + price(market.last), style=f"bold {color}")
+            text.append(f"  {market.change:+.2f}%", style=color)
+        text.append("  24h\n" if market.change is not None else "\n", style=MUTED)
         text.append(
             _(
                 "Mark {mark}   High {high}   Low {low}   Turnover {amount}",
@@ -755,7 +759,7 @@ class TradingApp(ChartWorkspace, App[None]):
         stamp = datetime.fromtimestamp(bar.time).astimezone().strftime("%m/%d %H:%M")
         text = Text(f"{stamp}  O {price(bar.open)}  H {price(bar.high)}  ")
         text.append(f"L {price(bar.low)}  C {price(bar.close)}  ")
-        text.append(_("V {volume}", volume=compact(bar.volume)))
+        text.append(_("V {volume}", volume=compact(bar.volume) if bar.volume is not None else "—"))
         text.append("  " + chart.mode_label(), style=ACCENT if chart.cursor_offset() else MUTED)
         self.query_one("#candle-info", Static).update(text)
 

@@ -37,7 +37,12 @@ async def test_public_and_demo_ignore_credentials(key, monkeypatch):
 @pytest.mark.parametrize("key", PROVIDERS)
 async def test_positions_are_read_only_and_normalized(key, monkeypatch):
     cls = PROVIDERS[key]
-    values = {"ADDRESS": ADDRESS, "USER": "0x" + "11" * 20, "AGENT_KEY": "0x" + "22" * 32}
+    values = {
+        "API_SEED": "33" * 32,
+        "ADDRESS": ADDRESS,
+        "USER": "0x" + "11" * 20,
+        "AGENT_KEY": "0x" + "22" * 32,
+    }
     for field in cls.fields:
         monkeypatch.setenv(key.upper() + "_TEST_" + field, values.get(field, "synthetic"))
 
@@ -60,6 +65,12 @@ async def test_positions_are_read_only_and_normalized(key, monkeypatch):
                         leverage="2.5",
                     )
                 ],
+            }
+        elif key == "variational":
+            assert str(request.url) == "https://api.omni.variational.io/v1/positions"
+            assert request.headers["x-variational-signature"]
+            data = {
+                "results": [dict(symbol="BTC-PERP", size="-.2", entry_price="100", mark_price="90")]
             }
         elif key == "dydx":
             if path.endswith("/perpetualMarkets"):
