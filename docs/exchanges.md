@@ -83,6 +83,12 @@ exchange = "bybit"
 account = "work"
 ```
 
+## Variational Omni
+
+Run `perpetui --exchange variational --public --symbol BTC --interval 1m` to view perpetual marks and 24-hour turnover. The [public API](https://docs.variational.io/technical-documentation/api) has no historical trade candles. Charts aggregate observed mark prices while the symbol is open. Gaps and per-candle volume remain unavailable. Samples disappear on exit.
+
+Positions require mainnet access to the early-access [Omni API](https://docs.variational.io/api-documentation/usage). Set `VARIATIONAL_API_SEED` to a read-only API key’s 32-byte Ed25519 seed in hex and omit `--public`. Never supply a wallet private key. After HTTP 401 or 403, correct the credentials and restart.
+
 ## Hyperliquid
 
 ### How market data is fetched

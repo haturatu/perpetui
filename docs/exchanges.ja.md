@@ -85,6 +85,12 @@ exchange = "bybit"
 account = "work"
 ```
 
+## Variational Omni
+
+`perpetui --exchange variational --public --symbol BTC --interval 1m` で無期限先物の評価価格と 24 時間の売買代金を表示します。[公開 API](https://docs.variational.io/technical-documentation/api) には過去の約定足がないため、表示中に取得した評価価格からローソク足を作ります。観測していない期間と足ごとの出来高は補いません。履歴は終了時に消えます。
+
+建玉の表示には [Omni API](https://docs.variational.io/api-documentation/usage) のメインネット利用権限が必要です。読み取り専用 API キーの Ed25519 シード（32 バイトの 16 進表記）を `VARIATIONAL_API_SEED` に設定し、`--public` を外します。ウォレットの秘密鍵は使用しないでください。認証エラー（401、403）が発生したら、設定を修正して再起動してください。
+
 ## Hyperliquid
 
 ### どうやって相場を取得しているのか

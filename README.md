@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-perpetui displays perpetual futures charts and open positions from ten exchanges in your terminal.
+perpetui displays perpetual futures charts and open positions from eleven exchanges in your terminal.
 
 A browser is fine for checking market prices, but it becomes inconvenient when you want to put several symbols side by side or see your positions and charts on the same screen.
 
@@ -52,6 +52,7 @@ perpetui --symbol SOL --interval 1h --lang ja
 | dYdX | Address and subaccount number | Actual asset quantity |
 | Bybit, Binance Futures, Gate.io | API key and secret | Actual asset quantity |
 | OKX | API key, secret and passphrase | Actual asset quantity |
+| Variational | Read-only Ed25519 API seed (early access) | Actual asset quantity |
 | Aster | Main address and dedicated API wallet key | Actual asset quantity |
 
 Hyperliquid, Lighter, and dYdX can monitor an account without a private key. MEXC requires authentication to retrieve positions. See [exchange configuration](docs/exchanges.md) for account lookup precedence, testnets, and endpoints.
