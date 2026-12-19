@@ -2,6 +2,7 @@
 
 import asyncio
 import hmac
+import re
 import time
 from urllib.parse import urlencode
 
@@ -82,10 +83,14 @@ class Aster(Binance):
     def signed(self):
         from eth_account import Account
         from eth_account.messages import encode_typed_data
+        from eth_keys.exceptions import ValidationError
 
-        agent = Account.from_key(self.auth["AGENT_KEY"])
+        try:
+            agent = Account.from_key(self.auth["AGENT_KEY"])
+        except (ValidationError, ValueError, OverflowError):
+            raise ValueError("Invalid agent key") from None
         user = self.auth["USER"]
-        if agent.address.lower() == user.lower():
+        if not re.fullmatch(r"0x[a-fA-F0-9]{40}", user) or agent.address.lower() == user.lower():
             raise ValueError("Use a dedicated API wallet")
         params = {"nonce": time.time_ns() // 1000, "user": user, "signer": agent.address}
         message = encode_typed_data(

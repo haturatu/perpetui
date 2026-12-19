@@ -190,3 +190,48 @@ async def test_private_error_does_not_expose_request_or_response(monkeypatch):
         await client.positions()
     assert str(error.value) == "Bybit positions unavailable (HTTP 403)"
     await client.close()
+
+
+async def test_bybit_hedge_sides_survive_pagination(monkeypatch):
+    monkeypatch.setenv("BYBIT_API_KEY", "test")
+    monkeypatch.setenv("BYBIT_API_SECRET", "test")
+
+    def handler(request):
+        cursor = request.url.params.get("cursor")
+        row = dict(
+            symbol="BTCUSDT",
+            size="1",
+            avgPrice="90",
+            side="Sell" if cursor else "Buy",
+            markPrice="91",
+        )
+        return httpx.Response(
+            200,
+            json={
+                "retCode": 0,
+                "result": {"list": [row], "nextPageCursor": "" if cursor else "a=b"},
+            },
+        )
+
+    client = Bybit(transport=httpx.MockTransport(handler))
+    try:
+        long, short = (await client.positions()).items
+        assert long.id != short.id and long.pnl == 1 and short.pnl == -1
+    finally:
+        await client.close()
+
+
+async def test_aster_rejects_main_wallet_before_sending(monkeypatch):
+    from eth_account import Account
+
+    agent = Account.create()
+    monkeypatch.setenv("ASTER_USER", agent.address)
+    monkeypatch.setenv("ASTER_AGENT_KEY", agent.key.hex())
+    client = PROVIDERS["aster"](
+        transport=httpx.MockTransport(lambda req: pytest.fail("sent request"))
+    )
+    try:
+        with pytest.raises(ExchangeError):
+            await client.positions()
+    finally:
+        await client.close()

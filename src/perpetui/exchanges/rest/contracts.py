@@ -179,9 +179,10 @@ class Gate(Contracts):
                 mark=r["mark_price"],
                 pnl=r.get("unrealised_pnl"),
                 liq=r.get("liq_price"),
-                leverage=number(r["leverage"]) or r.get("cross_leverage_limit"),
+                leverage=r.get("leverage"),
                 margin=r.get("margin"),
-                mode="Cross" if not number(r["leverage"]) else "Isolated",
+                mode=r.get("pos_margin_mode")
+                or ("Cross" if not number(r["leverage"]) else "Isolated"),
             )
             for r in rows
         ]

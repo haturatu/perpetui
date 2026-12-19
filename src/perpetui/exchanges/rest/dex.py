@@ -80,7 +80,7 @@ class Dydx(RestClient):
     }
 
     def __init__(self, alias=None, *, address=None, subaccount=0, **kwargs):
-        super().__init__(alias, **kwargs)
+        super().__init__(None if address else alias, **kwargs)
         self.address = None if kwargs.get("public") else address or self.auth.get("ADDRESS")
         if self.address and not re.fullmatch(r"dydx1[a-z0-9]{38}", self.address):
             raise CredentialsError("Invalid dYdX address")

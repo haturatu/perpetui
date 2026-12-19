@@ -59,7 +59,7 @@ class RestClient:
     url: str
     quote = "USDT"
     fields = ("API_KEY", "API_SECRET")
-    intervals = tuple(INTERVAL_SECONDS)[:-1]
+    intervals = tuple(i for i in INTERVAL_SECONDS if i != "1w")
     quantity_label = "Size"
     streaming = position_streaming = False
 
@@ -107,13 +107,17 @@ class RestClient:
     async def positions(self):
         if not self.authenticated:
             return Positions([])
-        return Positions(await self.open_positions())
+        items = await self.open_positions()
+        if len({item.id for item in items}) != len(items):
+            raise ValueError("Duplicate position in snapshot")
+        return Positions(items)
 
     @snapshot
     async def history(self, symbol, interval, before, limit=500):
-        rows = await self.bars(
-            self.normalize_symbol(symbol), interval, before, min(300, max(1, limit))
-        )
+        if interval not in self.intervals:
+            raise ValueError("Invalid interval")
+        limit = min(300, max(1, limit))
+        rows = await self.bars(self.normalize_symbol(symbol), interval, before, limit)
         candles = {}
         for ts, *values in rows:
             bar = Candle(int(ts), *map(number, values))
