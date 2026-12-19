@@ -121,7 +121,7 @@ async def test_rest_search_positions_precision_collateral_and_shared_metadata_ca
         assert long.roe == Decimal(
             "12.3456789"
         )  # Use exchange ROE, not marginUsed as its denominator.
-        assert long.mark == 110 and long.liquidation == 0
+        assert long.mark == 110 and long.liquidation is None
         assert market.last == 101 and market.mark == 110 and market.change == 10
         assert market.high is None and market.low is None
         assert market.candles[0].volume == Decimal("1.0000000001")

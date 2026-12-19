@@ -10,8 +10,7 @@ from urllib.parse import urlencode
 
 from perpetui.domain.intervals import INTERVAL_SECONDS
 from perpetui.domain.models import number
-
-from .base import RestClient
+from perpetui.exchanges.rest.base import RestClient
 
 
 class Contracts(RestClient):

@@ -1,7 +1,7 @@
-from .bybit import Bybit
-from .contracts import Gate, Okx
-from .dex import Dydx, Extended
-from .futures import Aster, Binance
+from perpetui.exchanges.rest.bybit import Bybit
+from perpetui.exchanges.rest.contracts import Gate, Okx
+from perpetui.exchanges.rest.dex import Dydx, Extended
+from perpetui.exchanges.rest.futures import Aster, Binance
 
 PROVIDERS = {
     cls.exchange.lower(): cls for cls in (Extended, Dydx, Bybit, Binance, Okx, Aster, Gate)

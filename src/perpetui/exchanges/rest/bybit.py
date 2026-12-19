@@ -3,8 +3,7 @@ import time
 from urllib.parse import urlencode
 
 from perpetui.domain.models import number
-
-from .base import RestClient
+from perpetui.exchanges.rest.base import RestClient
 
 
 class Bybit(RestClient):

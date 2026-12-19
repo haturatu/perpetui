@@ -21,13 +21,10 @@ from perpetui.domain.models import (
     Positions,
     PositionsEvent,
     number,
+    optional_number,
 )
 from perpetui.errors import CredentialsError, ExchangeError
 from perpetui.i18n import _
-
-
-def optional(value):
-    return None if value in (None, "") else number(value)
 
 
 def snapshot(method):
@@ -147,8 +144,8 @@ class RestClient:
             number(last or candles[-1].close),
             number(mark),
             number(change),
-            optional(high),
-            optional(low),
+            optional_number(high),
+            optional_number(low),
             number(volume),
         )
 
@@ -178,14 +175,14 @@ class RestClient:
             side=side,
             contracts=abs(size),
             entry=number(entry),
-            liquidation=optional(liq) or None,
-            leverage=optional(leverage) or None,
-            margin=optional(margin),
+            liquidation=optional_number(liq) or None,
+            leverage=optional_number(leverage) or None,
+            margin=optional_number(margin),
             margin_mode=mode or "—",
-            mark=optional(mark),
+            mark=optional_number(mark),
             contract_size=Decimal(1),
             settlement=settlement or self.quote,
-            reported_pnl=optional(pnl),
+            reported_pnl=optional_number(pnl),
         )
 
     async def stream_market(self, seed: Market) -> AsyncIterator[MarketEvent]:

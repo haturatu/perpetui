@@ -15,6 +15,10 @@ def number(value: object) -> Decimal:
     return result
 
 
+def optional_number(value: object) -> Decimal | None:
+    return None if value in (None, "") else number(value)
+
+
 @dataclass(frozen=True)
 class Candle:
     time: int

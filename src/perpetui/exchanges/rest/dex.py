@@ -3,8 +3,7 @@ from datetime import UTC, datetime
 
 from perpetui.domain.models import number
 from perpetui.errors import CredentialsError
-
-from .base import RestClient
+from perpetui.exchanges.rest.base import RestClient
 
 
 class Extended(RestClient):

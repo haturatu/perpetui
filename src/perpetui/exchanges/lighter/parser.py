@@ -13,6 +13,7 @@ from perpetui.domain.models import (
     Position,
     Positions,
     number,
+    optional_number,
 )
 from perpetui.exchanges.websocket import HistoryGap
 
@@ -57,8 +58,8 @@ def parse_positions(rows: list[dict[str, Any]], metadata: dict[str, dict[str, An
             margin = value * fraction
         else:
             minimum = number(detail.get("min_initial_margin_fraction") or 0)
-            leverage = max(1, 10_000 // int(minimum)) if minimum > 0 else 1
-            margin = value * minimum / 10_000 if minimum > 0 else Decimal(0)
+            leverage = max(1, 10_000 // int(minimum)) if minimum > 0 else None
+            margin = value * minimum / 10_000 if minimum > 0 else None
         pnl = number(row.get("unrealized_pnl") or 0)
         positions.append(
             Position(
@@ -67,7 +68,7 @@ def parse_positions(rows: list[dict[str, Any]], metadata: dict[str, dict[str, An
                 side="LONG" if int(row["sign"]) > 0 else "SHORT",
                 contracts=abs(size),
                 entry=number(row["avg_entry_price"]),
-                liquidation=number(row.get("liquidation_price") or 0),
+                liquidation=optional_number(row.get("liquidation_price")),
                 leverage=leverage,
                 margin=margin,
                 margin_mode="Isolated" if int(row.get("margin_mode", 0)) == 1 else "Cross",
@@ -75,7 +76,7 @@ def parse_positions(rows: list[dict[str, Any]], metadata: dict[str, dict[str, An
                 contract_size=Decimal(1),
                 settlement="USDC",
                 reported_pnl=pnl,
-                reported_roe=pnl / margin * 100 if margin > 0 else None,
+                reported_roe=pnl / margin * 100 if margin and margin > 0 else None,
             )
         )
     return Positions(positions)
