@@ -25,8 +25,8 @@ var runTUI = func(args []string) error {
 func NewRootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "perpetui",
-		Short:         "Terminal dashboard for Hyperliquid, Lighter and MEXC perpetuals",
-		Long:          "perpetui is a read-only terminal dashboard for Hyperliquid, Lighter and MEXC perpetual charts and open positions.",
+		Short:         "Terminal dashboard for perpetuals",
+		Long:          "perpetui is a read-only terminal dashboard for perpetual charts and open positions.",
 		Version:       version,
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
@@ -55,7 +55,8 @@ func NewRootCommand() *cobra.Command {
 	flags.String("account", "", "Saved account alias (default: saved default)")
 	flags.String("mexc-command", "", "Original mexc command path for account decryption")
 	flags.String("hl-command", "", "Original hl command path for account decryption")
-	flags.String("wallet-address", "", "Hyperliquid monitoring address (no private key required)")
+	flags.String("wallet-address", "", "Hyperliquid or dYdX monitoring address (no private key required)")
+	flags.String("subaccount", "", "dYdX subaccount number (default 0)")
 	flags.Bool("testnet", false, "Use the selected exchange's testnet (Hyperliquid or Lighter)")
 	flags.String("hyperliquid-base-url", "", "Override the Hyperliquid HTTP endpoint")
 	flags.String("lighter-account-index", "", "Lighter account index (overrides the saved account)")
@@ -89,7 +90,7 @@ func registerCompletions(root *cobra.Command) {
 	flagCompletion := map[string][]string{
 		"lang":     {"en", "ja", "ru", "zh-cn", "zh-tw"},
 		"demo":     {"single", "portfolio"},
-		"exchange": {"hyperliquid", "hl", "lighter", "lt", "mexc"},
+		"exchange": {"hyperliquid", "hl", "lighter", "lt", "mexc", "extended", "dydx", "bybit", "binance", "okx", "aster", "gate", "gateio"},
 		"interval": {"1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"},
 	}
 	for name, values := range flagCompletion {

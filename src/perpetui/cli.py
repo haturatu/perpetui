@@ -8,6 +8,7 @@ from perpetui.domain.intervals import INTERVAL_SECONDS
 from perpetui.errors import CredentialsError
 from perpetui.exchanges.factory import create_client_factory, intervals_for
 from perpetui.exchanges.lighter.account import validate_account_index
+from perpetui.exchanges.rest import PROVIDERS
 from perpetui.i18n import LANGUAGES, _, install_language
 from perpetui.konsole import install_keymap
 from perpetui.logging_config import configure_logging
@@ -36,7 +37,7 @@ def positive_float(value: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=_("Hyperliquid / Lighter / MEXC charts and open positions"),
+        description=_("Perpetual charts and open positions"),
         add_help=False,
         formatter_class=LocalizedHelpFormatter,
     )
@@ -54,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--exchange",
-        choices=("hyperliquid", "hl", "lighter", "lt", "mexc"),
+        choices=("hyperliquid", "hl", "lighter", "lt", "mexc", *PROVIDERS, "gateio"),
         default="hyperliquid",
         help=_("Exchange (default: hyperliquid)"),
     )
@@ -100,9 +101,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--mexc-command", help=_("Original mexc command path for account decryption")
     )
+    parser.add_argument("--subaccount", type=int, help=_("dYdX subaccount number (default 0)"))
     parser.add_argument("--hl-command", help=_("Original hl command path for account decryption"))
     parser.add_argument(
-        "--wallet-address", help=_("Hyperliquid monitoring address (no private key required)")
+        "--wallet-address",
+        help=_("Hyperliquid or dYdX monitoring address (no private key required)"),
     )
     parser.add_argument(
         "--testnet",
@@ -142,10 +145,26 @@ def main(argv: list[str] | None = None) -> int:
     install_language(bootstrap.parse_known_args(argv)[0].lang)
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.exchange == "gateio":
+        args.exchange = "gate"
+    if args.subaccount is not None and (
+        args.exchange != "dydx" or not 0 <= args.subaccount < 128000
+    ):
+        parser.error("Use --subaccount 0..127999 with --exchange dydx")
     hyperliquid_options = args.wallet_address or args.hl_command or args.hyperliquid_base_url
     lighter_options = args.lighter_account_index is not None or args.lighter_config
     lighter_options = lighter_options or args.lighter_base_url
     mexc_options = args.mexc_command or args.futures_base_url
+    if args.exchange in PROVIDERS and (
+        args.testnet
+        or lighter_options
+        or mexc_options
+        or args.websocket_url
+        or args.hl_command
+        or args.hyperliquid_base_url
+        or (args.wallet_address and args.exchange != "dydx")
+    ):
+        parser.error("Unsupported provider options for this REST exchange")
     if args.exchange == "mexc" and (args.testnet or hyperliquid_options or lighter_options):
         parser.error(_("Testnet and provider options require --exchange hyperliquid or lighter"))
     if args.exchange in {"hyperliquid", "hl"} and lighter_options:

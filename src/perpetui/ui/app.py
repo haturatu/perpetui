@@ -19,6 +19,7 @@ from perpetui.domain.intervals import INTERVAL_SECONDS
 from perpetui.domain.models import Market, Position, Positions
 from perpetui.errors import CredentialsError, ExchangeError
 from perpetui.exchanges.base import DataSource
+from perpetui.exchanges.rest import PROVIDERS
 from perpetui.i18n import _
 from perpetui.services.chart_session import ChartSession
 from perpetui.services.history import HistoryService
@@ -232,7 +233,15 @@ class TradingApp(ChartWorkspace, App[None]):
                 id="brand",
             )
             yield Select(
-                [("Hyperliquid", "hyperliquid"), ("Lighter", "lighter"), ("MEXC", "mexc")],
+                [
+                    ("Hyperliquid", "hyperliquid"),
+                    ("Lighter", "lighter"),
+                    *(
+                        (cls.exchange if key != "gate" else "Gate.io", key)
+                        for key, cls in PROVIDERS.items()
+                    ),
+                    ("MEXC", "mexc"),
+                ],
                 value=self.client.exchange.lower(),
                 allow_blank=False,
                 compact=True,

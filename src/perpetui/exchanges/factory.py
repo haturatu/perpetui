@@ -13,6 +13,7 @@ from perpetui.exchanges.lighter.client import LighterClient
 from perpetui.exchanges.mexc.account import load_credentials
 from perpetui.exchanges.mexc.client import MEXCClient
 from perpetui.exchanges.mexc.stream import DEFAULT_WS_URL
+from perpetui.exchanges.rest import PROVIDERS
 
 
 class ClientOptions(Protocol):
@@ -38,6 +39,8 @@ class ClientOptions(Protocol):
 
 
 def intervals_for(exchange: str) -> tuple[str, ...]:
+    if exchange in PROVIDERS:
+        return PROVIDERS[exchange].intervals
     return {"mexc": MEXCClient, "hyperliquid": HyperliquidClient, "lighter": LighterClient}[
         exchange
     ].intervals
@@ -51,6 +54,14 @@ def create_client_factory(args: ClientOptions) -> Callable[[str], DataSource]:
         websocket_url = args.websocket_url if exchange == initial_exchange else None
         if args.demo or args.demo_empty:
             return DemoClient(empty=args.demo_empty, exchange=exchange)
+        if exchange in PROVIDERS:
+            options = {}
+            if exchange == "dydx" and exchange == initial_exchange:
+                options = {
+                    "address": args.wallet_address,
+                    "subaccount": getattr(args, "subaccount", 0) or 0,
+                }
+            return PROVIDERS[exchange](alias, public=args.public, timeout=args.timeout, **options)
         if exchange == "hyperliquid":
             account = (
                 None
@@ -58,7 +69,7 @@ def create_client_factory(args: ClientOptions) -> Callable[[str], DataSource]:
                 else load_hl_account(
                     alias,
                     args.hl_command,
-                    address=args.wallet_address,
+                    address=args.wallet_address if initial_exchange != "dydx" else None,
                     testnet=args.testnet,
                 )
             )
