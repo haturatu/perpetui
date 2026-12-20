@@ -212,6 +212,8 @@ class ChartWorkspace(MessagePump):
 
     @on(ChartPanel.Updated)
     def extra_chart_updated(self, event: ChartPanel.Updated) -> None:
+        if event.panel.is_mounted and not self._switching:
+            self._sync_price_lines(event.panel)
         if event.panel.is_mounted and event.panel is self._active_frame():
             if event.panel.market:
                 self._render_market(event.panel.market, force=True)
@@ -398,6 +400,7 @@ class ChartWorkspace(MessagePump):
             ("+ / - / 0", _("Price zoom / reset")),
             ("Ctrl+↑ / ↓", _("Fewer / more candles")),
             ("v", _("Candle style")),
+            ("o", _("Toggle stop and liquidation lines")),
             ("z", _("Maximize the selected chart")),
             ("p", _("Show / hide positions")),
             ("Shift+P", _("Automatically size and hide positions")),

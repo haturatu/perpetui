@@ -6,7 +6,7 @@ import re
 import time
 from urllib.parse import urlencode
 
-from perpetui.domain.models import number
+from perpetui.domain.models import StopOrder, number
 from perpetui.exchanges.rest.base import RestClient
 
 
@@ -54,6 +54,31 @@ class Binance(RestClient):
         ).hexdigest()
         return params, {"X-MBX-APIKEY": self.auth["API_KEY"]}
 
+    orders_path = "/fapi/v1/openAlgoOrders"
+
+    async def stop_orders(self, positions):
+        rows = await self.get(self.orders_path, *self.signed())
+        orders = []
+        for r in rows:
+            if r.get("orderType", r.get("type")) not in {"STOP", "STOP_MARKET"} or not r[
+                "symbol"
+            ].endswith("USDT"):
+                continue
+            hedge = r.get("positionSide", "BOTH")
+            if hedge == "BOTH":
+                if not (r.get("reduceOnly") or r.get("closePosition")):
+                    continue
+            elif (hedge, r["side"]) not in {("LONG", "SELL"), ("SHORT", "BUY")}:
+                continue
+            orders.append(
+                StopOrder.closing(
+                    self.normalize_symbol(r["symbol"]),
+                    r["side"],
+                    r.get("triggerPrice", r.get("stopPrice")),
+                )
+            )
+        return orders
+
     async def open_positions(self):
         rows = await self.get("/fapi/v3/positionRisk", *self.signed())
         return [
@@ -78,6 +103,7 @@ class Aster(Binance):
     exchange = "Aster"
     url = "https://fapi.asterdex.com"
     market_path = "/fapi/v3"
+    orders_path = "/fapi/v3/openOrders"
     fields = ("USER", "AGENT_KEY")
 
     def signed(self):

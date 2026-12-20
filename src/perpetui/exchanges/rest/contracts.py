@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from perpetui.domain.intervals import INTERVAL_SECONDS
-from perpetui.domain.models import number
+from perpetui.domain.models import StopOrder, number
 from perpetui.exchanges.rest.base import RestClient
 
 
@@ -87,6 +87,27 @@ class Okx(Contracts):
             number(r["volCcy24h"]) * number(r["last"]),
         )
 
+    async def stop_orders(self, positions):
+        orders = []
+        for kind in ("conditional", "oco"):
+            params = {"instType": "SWAP", "ordType": kind, "limit": 100}
+            while True:
+                rows = await self.data("trade/orders-algo-pending", params, True)
+                for r in rows:
+                    if r["instId"].endswith("-USDT-SWAP") and r.get("slTriggerPx"):
+                        orders.append(
+                            StopOrder.closing(
+                                self.normalize_symbol(r["instId"]), r["side"], r["slTriggerPx"]
+                            )
+                        )
+                if len(rows) < 100:
+                    break
+                after = rows[-1]["algoId"]
+                if after == params.get("after"):
+                    raise ValueError
+                params["after"] = after
+        return orders
+
     async def open_positions(self):
         rows = [
             r
@@ -147,11 +168,11 @@ class Gate(Contracts):
             r["volume_24h_quote"],
         )
 
-    async def open_positions(self):
-        path = self.path + "positions"
+    async def private_pages(self, endpoint, filters):
+        path = self.path + endpoint
         rows = []
         while True:
-            params = {"holding": "true", "limit": 100, "offset": len(rows)}
+            params = {**filters, "limit": 100, "offset": len(rows)}
             ts = str(int(time.time()))
             payload = "\n".join(
                 ["GET", path, urlencode(params), hashlib.sha512(b"").hexdigest(), ts]
@@ -167,6 +188,26 @@ class Gate(Contracts):
             rows.extend(page)
             if len(page) < 100:
                 break
+        return rows
+
+    async def stop_orders(self, positions):
+        orders = []
+        for r in await self.private_pages("price_orders", {"status": "open"}):
+            initial, trigger = r["initial"], r["trigger"]
+            side = {"close_long": "LONG", "close_short": "SHORT"}.get(initial.get("auto_size"))
+            if not side:
+                side = {"close-long-order": "LONG", "close-short-order": "SHORT"}.get(
+                    r.get("order_type")
+                )
+            if not side and (initial.get("reduce_only") or initial.get("close")):
+                size = number(initial["size"])
+                side = "LONG" if size < 0 else "SHORT" if size > 0 else None
+            if (side, int(trigger["rule"])) in {("LONG", 2), ("SHORT", 1)}:
+                orders.append(StopOrder(initial["contract"], side, number(trigger["price"])))
+        return orders
+
+    async def open_positions(self):
+        rows = await self.private_pages("positions", {"holding": "true"})
         rows = [r for r in rows if number(r["size"])]
         if not rows:
             return []

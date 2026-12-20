@@ -1,7 +1,7 @@
 import re
 from datetime import UTC, datetime
 
-from perpetui.domain.models import number
+from perpetui.domain.models import StopOrder, number
 from perpetui.errors import CredentialsError
 from perpetui.exchanges.rest.base import RestClient
 
@@ -44,6 +44,27 @@ class Extended(RestClient):
             r["dailyVolume"],
         )
 
+    async def stop_orders(self, positions):
+        rows = await self.data("/user/orders", headers={"X-Api-Key": self.auth["API_KEY"]})
+        orders = []
+        for r in rows:
+            trigger = r.get("trigger") or {}
+            if r["type"] == "TPSL":
+                value = (r.get("stopLoss") or {}).get("triggerPrice")
+            elif (
+                r["type"] == "CONDITIONAL"
+                and r.get("reduceOnly")
+                and (r["side"], trigger.get("direction")) in {("SELL", "DOWN"), ("BUY", "UP")}
+            ):
+                value = trigger.get("triggerPrice")
+            else:
+                continue
+            if value:
+                orders.append(
+                    StopOrder.closing(self.normalize_symbol(r["market"]), r["side"], value)
+                )
+        return orders
+
     async def open_positions(self):
         rows = await self.data("/user/positions", headers={"X-Api-Key": self.auth["API_KEY"]})
         return [
@@ -57,6 +78,7 @@ class Extended(RestClient):
                 liq=r.get("liquidationPrice"),
                 leverage=r.get("leverage"),
                 margin=r.get("margin"),
+                stop=r.get("slTriggerPrice"),
                 mode=r.get("marginMode"),
             )
             for r in rows
@@ -124,6 +146,24 @@ class Dydx(RestClient):
         mark = number(r["oraclePrice"])
         change = number(r["priceChange24H"])
         return None, mark, change * 100 / (mark - change), None, None, r["volume24H"]
+
+    async def stop_orders(self, positions):
+        rows = await self.get(
+            "/orders",
+            {
+                "address": self.address,
+                "subaccountNumber": self.subaccount,
+                "status": "UNTRIGGERED",
+                "limit": 100,
+            },
+        )
+        return [
+            StopOrder.closing(self.normalize_symbol(r["ticker"]), r["side"], r["triggerPrice"])
+            for r in rows
+            if r["type"] in {"STOP_LIMIT", "STOP_MARKET"}
+            and r["status"] == "UNTRIGGERED"
+            and r.get("reduceOnly")
+        ]
 
     async def open_positions(self):
         account = (await self.get(f"/addresses/{self.address}/subaccountNumber/{self.subaccount}"))[

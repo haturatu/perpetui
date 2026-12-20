@@ -186,3 +186,53 @@ async def test_late_fallback_cannot_overwrite_recovered_position_stream(fail):
         assert app.positions == update.items
         assert not app.positions_service.error
         assert not app.query_one("#status").has_class("error")
+
+
+async def test_stop_and_liquidation_lines_share_one_default_on_switch():
+    app = TradingApp(DemoClient(), refresh_seconds=3600)
+    async with app.run_test(size=(150, 48)) as pilot:
+        await settle(app, pilot)
+        first = app.query_one("#chart", CandleChart)
+        assert first.price_lines == (("SL", Decimal("3488")), ("LIQ", Decimal("3218.20")))
+        assert "SL 3,488.00" in first.render().plain
+        assert "LIQ 3,218.20" in str(first.parent.border_subtitle)
+        entry = first.entry
+        await pilot.press("o", "ctrl+2")
+        await settle(app, pilot)
+        charts = list(app.query(CandleChart))
+        assert len(charts) == 2 and not any(chart.price_lines for chart in charts)
+        assert first.entry == entry
+        await pilot.press("o")
+        await settle(app, pilot)
+        assert all([k for k, _ in chart.price_lines] == ["SL", "LIQ"] for chart in charts)
+        app._set_positions(Positions([]))
+        await pilot.pause()
+        assert not any(chart.price_lines or chart.parent.border_subtitle for chart in charts)
+
+
+async def test_stop_refresh_ignores_other_side_and_clears_failed_orders():
+    from perpetui.domain.models import StopOrder
+
+    class Orders(DemoClient):
+        failed = False
+
+        async def stop_orders(self, positions):
+            if self.failed:
+                raise MEXCError("unavailable")
+            p = positions[0]
+            return [
+                StopOrder(p.symbol, "LONG", Decimal("3490")),
+                StopOrder(p.symbol, "SHORT", Decimal("3600")),
+            ]
+
+    client = Orders()
+    app = TradingApp(client, refresh_seconds=3600)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await settle(app, pilot)
+        chart = app.query_one(CandleChart)
+        assert [v for k, v in chart.price_lines if k == "SL"] == [3488, 3490]
+        client.failed = True
+        app.refresh_data()
+        await settle(app, pilot)
+        assert [v for k, v in chart.price_lines if k == "SL"] == [3488]
+        assert chart.entry and len(app.positions) == 3 and app.positions_service.stop_error

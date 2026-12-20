@@ -47,6 +47,7 @@ class Position:
     version: int = 0
     reported_pnl: Decimal | None = None
     reported_roe: Decimal | None = None
+    stop_prices: tuple[Decimal, ...] = ()
 
     @property
     def base_size(self) -> Decimal | None:
@@ -74,6 +75,18 @@ class Position:
             if pnl is not None and self.margin is not None and self.margin > 0
             else None
         )
+
+
+@dataclass(frozen=True)
+class StopOrder:
+    symbol: str
+    side: str
+    trigger: Decimal
+
+    @classmethod
+    def closing(cls, symbol: str, order_side: str, trigger: object) -> StopOrder:
+        side = {"SELL": "LONG", "BUY": "SHORT"}[order_side.upper()]
+        return cls(symbol, side, number(trigger))
 
 
 @dataclass(frozen=True)

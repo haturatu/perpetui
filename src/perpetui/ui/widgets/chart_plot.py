@@ -15,7 +15,7 @@ from perpetui.domain.intervals import INTERVAL_SECONDS
 from perpetui.domain.models import Candle, Market
 from perpetui.i18n import _
 from perpetui.ui.formatting import price
-from perpetui.ui.theme import ACCENT, BACKGROUND, DOWN, ENTRY, GRID, MUTED, UP
+from perpetui.ui.theme import ACCENT, BACKGROUND, DOWN, ENTRY, GRID, MUTED, STOP, UP
 
 
 def _rgb(color: str) -> tuple[int, int, int]:
@@ -120,6 +120,7 @@ def build_chart(
     detail: bool = True,
     cursor_time: int | None = None,
     time_zoom: int = 1,
+    price_lines: tuple[tuple[str, Decimal], ...] = (),
 ) -> Text:
     """Build synchronously: Plotext's public figure is shared across its session."""
     label_width = max(12, len(price(max(bar.high for bar in market.candles))) + 2)
@@ -193,6 +194,11 @@ def build_chart(
     if entry is not None and low <= entry <= high:
         tick(entry, "E " + price(entry), ENTRY)
         prices.line(float(entry), style="dotted", pixel=_pixel(ENTRY), yside="right")
+    for label, value in price_lines:
+        if low <= value <= high:
+            color = DOWN if label == "LIQ" else STOP
+            tick(value, label + " " + price(value), color)
+            prices.line(float(value), style="dotted", pixel=_pixel(color), yside="right")
     ticks = sorted(levels.values())
     prices.ruler("y", "right").ticks(
         [float(value) for value, _, _ in ticks],

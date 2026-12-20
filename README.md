@@ -127,6 +127,7 @@ Panes showing the same exchange, symbol, and interval share their market data co
 | `e` | Switch exchanges (selected pane only in combined mode) |
 | `[` / `]` | Change the interval |
 | `←` / `→`, `End` | Browse historical candles / return to latest |
+| `o` | Show or hide stop and liquidation lines on all charts (on by default) |
 | `z` | Maximize / restore a chart |
 | `p` / `Shift + P` | Manually toggle positions / restore automatic visibility |
 | `r` | Refresh |
