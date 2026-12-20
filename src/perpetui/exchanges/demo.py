@@ -15,6 +15,7 @@ from perpetui.exchanges.hyperliquid.parser import normalize_hl_symbol
 from perpetui.exchanges.lighter.client import LIGHTER_INTERVALS
 from perpetui.exchanges.lighter.parser import normalize_lighter_symbol
 from perpetui.exchanges.mexc.market import normalize_symbol
+from perpetui.exchanges.rest import PROVIDERS
 from perpetui.i18n import _
 
 
@@ -38,7 +39,14 @@ class DemoClient:
     def __init__(self, empty: bool = False, *, exchange: str = "mexc") -> None:
         self.empty = empty
         self.label = _("DEMO · sample data")
-        if exchange in {"hl", "hyperliquid"}:
+        if exchange in PROVIDERS:
+            cls = PROVIDERS[exchange]
+            self.exchange = cls.exchange
+            self.quote = cls.quote
+            self.intervals = cls.intervals
+            self.quantity_label = "Size"
+            self.default_symbol = "BTC_" + self.quote
+        elif exchange in {"hl", "hyperliquid"}:
             self.exchange, self.default_symbol, self.quantity_label = "Hyperliquid", "BTC", "Size"
             self.public_hint = "Public market mode · configure hl or HYPERLIQUID_WALLET_ADDRESS"
         elif exchange in {"lt", "lighter"}:
@@ -47,6 +55,8 @@ class DemoClient:
             self.intervals = LIGHTER_INTERVALS
 
     def normalize_symbol(self, value: str) -> str:
+        if self.exchange.lower() in PROVIDERS:
+            return normalize_symbol(value).split("_")[0] + "_" + self.quote
         if self.exchange == "Hyperliquid":
             return normalize_hl_symbol(value)
         if self.exchange == "Lighter":
@@ -61,6 +71,8 @@ class DemoClient:
             return ["BTC", "ETH", "SOL", "HYPE", "ZEC", "xyz:CL", "xyz:TSLA", "kPEPE"]
         if self.exchange == "Lighter":
             return ["BTC", "ETH", "SOL", "HYPE", "ZEC", "1000PEPE", "TAO", "AAVE"]
+        if self.exchange.lower() in PROVIDERS:
+            return [self.normalize_symbol(s) for s in ("BTC", "ETH", "SOL")]
         return [
             "BTC_USDT",
             "ETH_USDT",
@@ -130,6 +142,19 @@ class DemoClient:
                         contracts=p.base_size,
                         contract_size=Decimal(1),
                         settlement="USDC",
+                    )
+                    for p in snapshot.items
+                ]
+            )
+        if self.exchange.lower() in PROVIDERS:
+            return Positions(
+                [
+                    replace(
+                        p,
+                        symbol=self.normalize_symbol(p.symbol),
+                        contracts=p.base_size,
+                        contract_size=Decimal(1),
+                        settlement="USDC" if self.exchange == "dYdX" else self.quote,
                     )
                     for p in snapshot.items
                 ]

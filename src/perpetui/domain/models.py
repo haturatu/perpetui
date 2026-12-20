@@ -15,6 +15,10 @@ def number(value: object) -> Decimal:
     return result
 
 
+def optional_number(value: object) -> Decimal | None:
+    return None if value in (None, "") else number(value)
+
+
 @dataclass(frozen=True)
 class Candle:
     time: int
@@ -22,7 +26,7 @@ class Candle:
     high: Decimal
     low: Decimal
     close: Decimal
-    volume: Decimal
+    volume: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -32,9 +36,9 @@ class Position:
     side: str
     contracts: Decimal
     entry: Decimal
-    liquidation: Decimal
-    leverage: int
-    margin: Decimal
+    liquidation: Decimal | None
+    leverage: int | Decimal | None
+    margin: Decimal | None
     margin_mode: str
     mark: Decimal | None = None
     contract_size: Decimal | None = None
@@ -65,7 +69,11 @@ class Position:
         if self.reported_roe is not None:
             return self.reported_roe
         pnl = self.pnl
-        return pnl / self.margin * 100 if pnl is not None and self.margin > 0 else None
+        return (
+            pnl / self.margin * 100
+            if pnl is not None and self.margin is not None and self.margin > 0
+            else None
+        )
 
 
 @dataclass(frozen=True)
@@ -81,7 +89,7 @@ class Market:
     candles: list[Candle]
     last: Decimal
     mark: Decimal
-    change: Decimal
+    change: Decimal | None
     high: Decimal | None
     low: Decimal | None
     amount: Decimal

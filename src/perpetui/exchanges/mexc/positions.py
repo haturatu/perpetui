@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import replace
 from typing import Any
 
-from perpetui.domain.models import Position, Positions, number
+from perpetui.domain.models import Position, Positions, number, optional_number
 from perpetui.errors import MEXCError
 from perpetui.i18n import _
 
@@ -28,9 +28,13 @@ def parse_position(row: dict[str, Any], previous: Position | None = None) -> Pos
         side="LONG" if side == 1 else "SHORT",
         contracts=number(row.get("holdVol", previous.contracts if previous else None)),
         entry=number(opening or (previous.entry if previous else None)),
-        liquidation=number(row.get("liquidatePrice", previous.liquidation if previous else 0) or 0),
-        leverage=int(row.get("leverage", previous.leverage if previous else 1) or 1),
-        margin=number(row.get("im", row.get("oim", previous.margin if previous else 0)) or 0),
+        liquidation=optional_number(
+            row.get("liquidatePrice", previous.liquidation if previous else None)
+        ),
+        leverage=optional_number(row.get("leverage", previous.leverage if previous else None)),
+        margin=optional_number(
+            row.get("im", row.get("oim", previous.margin if previous else None))
+        ),
         margin_mode=margin_mode,
         settlement=previous.settlement if previous else symbol.rsplit("_", 1)[-1],
         mark=previous.mark if previous else None,

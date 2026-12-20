@@ -11,12 +11,13 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 from perpetui.exchanges.factory import create_client_factory
+from perpetui.exchanges.rest import PROVIDERS
 
 if TYPE_CHECKING:
     from perpetui.exchanges.base import DataSource
 
 
-EXCHANGES = {"hyperliquid", "mexc", "lighter"}
+EXCHANGES = {"hyperliquid", "mexc", "lighter", *PROVIDERS}
 IDENTIFIER = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -29,6 +30,7 @@ class AccountConfig:
     lighter_account_index: int | None = None
     testnet: bool = False
     label: str = ""
+    subaccount: int = 0
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,8 @@ def load_config(path: Path) -> PortfolioConfig | None:
         if identifier in declared:
             raise ValueError(f"Duplicate account id: {identifier}")
         declared.add(identifier)
+        if exchange == "gateio":
+            exchange = "gate"
         if exchange not in EXCHANGES:
             raise ValueError(f"Unsupported exchange for {identifier}")
         if not isinstance(item.get("enabled", True), bool):
@@ -77,8 +81,10 @@ def load_config(path: Path) -> PortfolioConfig | None:
             raise ValueError(f"Invalid account settings for {identifier}")
         if account is not None and not isinstance(account, str):
             raise ValueError(f"Invalid account alias for {identifier}")
-        if address is not None and (exchange != "hyperliquid" or not isinstance(address, str)):
-            raise ValueError(f"wallet_address requires Hyperliquid: {identifier}")
+        if address is not None and (
+            exchange not in {"hyperliquid", "dydx"} or not isinstance(address, str)
+        ):
+            raise ValueError(f"wallet_address requires Hyperliquid or dYdX: {identifier}")
         if index is not None and (
             exchange != "lighter"
             or isinstance(index, bool)
@@ -86,10 +92,17 @@ def load_config(path: Path) -> PortfolioConfig | None:
             or not 0 <= index < 2**63
         ):
             raise ValueError(f"lighter_account_index requires Lighter: {identifier}")
+        subaccount = item.get("subaccount", 0)
+        if "subaccount" in item and (
+            exchange != "dydx" or type(subaccount) is not int or not 0 <= subaccount < 128000
+        ):
+            raise ValueError(f"Invalid dYdX subaccount: {identifier}")
+        if exchange in PROVIDERS and network:
+            raise ValueError(f"Testnet unsupported: {identifier}")
         if exchange == "mexc" and network:
             raise ValueError(f"MEXC testnet is unsupported: {identifier}")
         accounts.append(
-            AccountConfig(identifier, exchange, account, address, index, network, label)
+            AccountConfig(identifier, exchange, account, address, index, network, label, subaccount)
         )
 
     profiles: dict[str, tuple[str, ...]] = {}
@@ -153,6 +166,7 @@ def create_account_client(args: object, account: AccountConfig) -> DataSource:
         account=account.account,
         wallet_address=account.wallet_address,
         lighter_account_index=account.lighter_account_index,
+        subaccount=account.subaccount,
         testnet=account.testnet,
     )
     return create_client_factory(SimpleNamespace(**options))(account.exchange)

@@ -2,11 +2,7 @@
 
 [English](exchanges.md) | **日本語**
 
-perpetui は Hyperliquid、Lighter、MEXC の先物チャートとポジションを表示できます。
-
-ただし、同じ「ポジション表示」でも、必要な設定は取引所によって違います。Hyperliquid と Lighter は公開情報だけで監視できますが、MEXC は認証が必要です。
-
-さらに MEXC の数量は契約枚数、ほかの二つは実数量です。表示を比較するときは、この違いにも注意してください。
+MEXC の数量は契約枚数で、ほかの取引所では銘柄の実数量です。
 
 ## まずは取引所を選ぶ
 
@@ -49,6 +45,51 @@ Hyperliquid は通常の無期限先物に加えて、HIP-3 のビルダーが�
 起動時の `--account` と `--websocket-url` は、最初に選んだ取引所にだけ適用します。切り替え後は取引所別の保存済み設定や環境変数を使います。一方、`--public`、`--demo`、`--no-websocket` は切り替え後も有効です。
 
 ![Hyperliquid の日本語デモ（サンプルデータ）](hyperliquid-ja.png)
+
+## REST で更新する取引所
+
+次の 7 取引所では、メインネットの相場と建玉を既定で 5 秒ごとに取得します。`--refresh` で秒数を変更できます。時間足は `1m`、`5m`、`15m`、`30m`、`1h`、`4h`、`1d` です。`--public` は口座設定を読みません。
+
+| 取引所 | `--exchange` | 建玉の取得に使う環境変数 |
+| --- | --- | --- |
+| Extended | `extended` | `EXTENDED_API_KEY` |
+| dYdX | `dydx` | `DYDX_ADDRESS` |
+| Bybit | `bybit` | `BYBIT_API_KEY`, `BYBIT_API_SECRET` |
+| Binance Futures | `binance` | `BINANCE_API_KEY`, `BINANCE_API_SECRET` |
+| OKX | `okx` | `OKX_API_KEY`, `OKX_API_SECRET`, `OKX_PASSPHRASE` |
+| Aster V3 | `aster` | `ASTER_USER`, `ASTER_AGENT_KEY` |
+| Gate.io | `gate` (`gateio`) | `GATE_API_KEY`, `GATE_API_SECRET` |
+
+Extended と dYdX は USD 建て、ほかの 5 取引所は USDT 建ての無期限先物が対象です。OKX と Gate.io の契約枚数は銘柄の実数量に換算します。dYdX の評価価格にはオラクル価格を使います。取得できない値は「—」で表示します。
+
+読み取り専用の認証情報を使用し、秘密情報を TOML に書かないでください。Aster の `ASTER_USER` はメインアドレス、`ASTER_AGENT_KEY` は登録済みの専用 API ウォレットの秘密鍵です。メインウォレットの秘密鍵は使用しないでください。
+
+dYdX は公開アドレスとサブアカウント番号（既定は 0）で監視できます。次の例では `dydx1...` を実際のアドレスに置き換えます。`--account work` または `account = "work"` を指定すると、Bybit は `BYBIT_WORK_API_KEY` と `BYBIT_WORK_API_SECRET` を読みます。別名は大文字に変換し、ハイフンをアンダースコアに置き換えます。
+
+```sh
+perpetui --exchange gate --public --symbol BTC
+perpetui --exchange dydx --wallet-address "$DYDX_ADDRESS" --subaccount 0
+perpetui --exchange bybit --account work
+```
+
+```toml
+[[accounts]]
+id = "dydx-main"
+exchange = "dydx"
+wallet_address = "dydx1..."
+subaccount = 0
+
+[[accounts]]
+id = "bybit-work"
+exchange = "bybit"
+account = "work"
+```
+
+## Variational Omni
+
+`perpetui --exchange variational --public --symbol BTC --interval 1m` で無期限先物の評価価格と 24 時間の売買代金を表示します。[公開 API](https://docs.variational.io/technical-documentation/api) には過去の約定足がないため、表示中に取得した評価価格からローソク足を作ります。観測していない期間と足ごとの出来高は補いません。履歴は終了時に消えます。
+
+建玉の表示には [Omni API](https://docs.variational.io/api-documentation/usage) のメインネット利用権限が必要です。読み取り専用 API キーの Ed25519 シード（32 バイトの 16 進表記）を `VARIATIONAL_API_SEED` に設定し、`--public` を外します。ウォレットの秘密鍵は使用しないでください。認証エラー（401、403）が発生したら、設定を修正して再起動してください。
 
 ## Hyperliquid
 

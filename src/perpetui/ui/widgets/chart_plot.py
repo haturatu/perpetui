@@ -184,7 +184,11 @@ def build_chart(
         tick(value, price(value), MUTED)
         prices.line(float(value), style="dotted", pixel=_pixel(GRID), yside="right")
     if low <= market.last <= high:
-        tick(market.last, price(market.last), UP if market.change >= 0 else DOWN)
+        tick(
+            market.last,
+            price(market.last),
+            ACCENT if market.change is None else UP if market.change >= 0 else DOWN,
+        )
         prices.line(float(market.last), style="dotted", pixel=_pixel(ACCENT), yside="right")
     if entry is not None and low <= entry <= high:
         tick(entry, "E " + price(entry), ENTRY)
@@ -195,25 +199,28 @@ def build_chart(
         [plt.colorize(label, _pixel(color)) for _, label, color in ticks],
     )
 
-    maximum = max(bar.volume for bar in candles) or Decimal(1)
-    volume.ruler("y", "right").lim(0, float(maximum))
-    volume.draw(
-        volume.bar(
-            times,
-            [float(bar.volume) for bar in candles],
-            width=0.65,
-            marker=[
-                plt.marker(
-                    "braille" if detail else "hd",
-                    _pixel(UP if bar.close >= bar.open else DOWN, bold=detail),
-                )
-                for bar in candles
-            ],
-            lines=False,
-            yside="right",
+    maximum = Decimal(1)
+    volume_label = "—"
+    if all(bar.volume is not None for bar in candles):
+        maximum = max(bar.volume for bar in candles) or Decimal(1)
+        volume.ruler("y", "right").lim(0, float(maximum))
+        volume.draw(
+            volume.bar(
+                times,
+                [float(bar.volume) for bar in candles],
+                width=0.65,
+                marker=[
+                    plt.marker(
+                        "braille" if detail else "hd",
+                        _pixel(UP if bar.close >= bar.open else DOWN, bold=detail),
+                    )
+                    for bar in candles
+                ],
+                lines=False,
+                yside="right",
+            )
         )
-    )
-    volume_label = _("VOL")
+        volume_label = _("VOL")
     volume_label = " " * max(0, label_width - cell_len(volume_label)) + volume_label
     volume.ruler("y", "right").ticks([float(maximum)], [volume_label])
     volume.axes(True, axis="x", side="lower", pixel=_pixel(GRID))

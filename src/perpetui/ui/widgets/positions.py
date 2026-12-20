@@ -124,9 +124,11 @@ class PositionsPane(Vertical):
                     price(p.mark),
                     signed(p.pnl),
                     signed(p.roe, "%"),
-                    price(p.liquidation) if p.liquidation > 0 else "—",
-                    f"{p.leverage}x",
-                    f"{price(p.margin)} {p.settlement}",
+                    price(p.liquidation)
+                    if p.liquidation is not None and p.liquidation > 0
+                    else "—",
+                    f"{p.leverage}x" if p.leverage is not None else "—",
+                    f"{price(p.margin)} {p.settlement}" if p.margin is not None else "—",
                 )
                 if same_rows:
                     for column_index, value in enumerate(cells):

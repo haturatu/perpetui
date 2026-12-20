@@ -13,6 +13,7 @@ from perpetui.domain.models import (
     Position,
     Positions,
     number,
+    optional_number,
 )
 from perpetui.exchanges.websocket import HistoryGap
 
@@ -68,10 +69,12 @@ def parse_positions(
                     side="LONG" if size > 0 else "SHORT",
                     contracts=abs(size),
                     entry=entry,
-                    liquidation=number(data.get("liquidationPx") or 0),
-                    leverage=int(data["leverage"]["value"]),
-                    margin=number(data["marginUsed"]),
-                    margin_mode="Cross" if data["leverage"]["type"] == "cross" else "Isolated",
+                    liquidation=optional_number(data.get("liquidationPx")),
+                    leverage=optional_number((data.get("leverage") or {}).get("value")),
+                    margin=optional_number(data.get("marginUsed")),
+                    margin_mode={"cross": "Cross", "isolated": "Isolated"}.get(
+                        (data.get("leverage") or {}).get("type"), "—"
+                    ),
                     mark=value / abs(size),
                     contract_size=Decimal(1),
                     settlement=metadata.get(coin, {}).get("quote", "USD"),

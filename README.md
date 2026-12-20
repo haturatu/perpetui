@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-perpetui is a terminal application for viewing futures charts and open positions on Hyperliquid, Lighter, and MEXC.
+perpetui displays perpetual futures charts and open positions from eleven exchanges in your terminal.
 
 A browser is fine for checking market prices, but it becomes inconvenient when you want to put several symbols side by side or see your positions and charts on the same screen.
 
@@ -48,8 +48,14 @@ perpetui --symbol SOL --interval 1h --lang ja
 | Hyperliquid | Wallet address or saved `hl` configuration | Actual asset quantity |
 | Lighter | Account index or saved `lighter` configuration | Actual asset quantity |
 | MEXC | API key and secret or saved `mexc-cli` configuration | Number of contracts |
+| Extended | API key | Actual asset quantity |
+| dYdX | Address and subaccount number | Actual asset quantity |
+| Bybit, Binance Futures, Gate.io | API key and secret | Actual asset quantity |
+| OKX | API key, secret and passphrase | Actual asset quantity |
+| Variational | Read-only Ed25519 API seed (early access) | Actual asset quantity |
+| Aster | Main address and dedicated API wallet key | Actual asset quantity |
 
-Hyperliquid and Lighter can monitor an account without a private key. MEXC requires authentication to retrieve positions. See [exchange configuration](docs/exchanges.md) for account lookup precedence, testnets, and endpoints.
+Hyperliquid, Lighter, and dYdX can monitor an account without a private key. MEXC requires authentication to retrieve positions. See [exchange configuration](docs/exchanges.md) for account lookup precedence, testnets, and endpoints.
 
 ## Multiple accounts and combined portfolios
 

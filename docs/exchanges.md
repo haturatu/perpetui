@@ -2,11 +2,7 @@
 
 **English** | [日本語](exchanges.ja.md)
 
-perpetui can display futures charts and positions for Hyperliquid, Lighter, and MEXC.
-
-However, the information needed to monitor positions differs by exchange. Hyperliquid and Lighter allow public position monitoring, while MEXC requires authentication.
-
-MEXC also reports quantities as numbers of contracts, whereas the other two exchanges report actual asset quantities. Keep this distinction in mind when comparing positions.
+MEXC displays contract counts. Other exchanges display base asset quantities.
 
 ## Select an exchange
 
@@ -47,6 +43,51 @@ To monitor multiple wallets or exchanges concurrently, see the [combined portfol
 At startup, `--account` and `--websocket-url` apply only to the initially selected exchange. After switching, exchange-specific saved settings and environment variables are used. By contrast, `--public`, `--demo`, and `--no-websocket` remain effective.
 
 ![Hyperliquid demo in Japanese (sample data)](hyperliquid-ja.png)
+
+## Exchanges updated via REST
+
+These seven mainnet integrations poll markets and positions every five seconds by default. Set the period in seconds with `--refresh`. Available intervals are `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, and `1d`. Use `--public` to skip account lookup.
+
+| Exchange | `--exchange` | Environment variables for positions |
+| --- | --- | --- |
+| Extended | `extended` | `EXTENDED_API_KEY` |
+| dYdX | `dydx` | `DYDX_ADDRESS` |
+| Bybit | `bybit` | `BYBIT_API_KEY`, `BYBIT_API_SECRET` |
+| Binance Futures | `binance` | `BINANCE_API_KEY`, `BINANCE_API_SECRET` |
+| OKX | `okx` | `OKX_API_KEY`, `OKX_API_SECRET`, `OKX_PASSPHRASE` |
+| Aster V3 | `aster` | `ASTER_USER`, `ASTER_AGENT_KEY` |
+| Gate.io | `gate` (`gateio`) | `GATE_API_KEY`, `GATE_API_SECRET` |
+
+Extended and dYdX cover USD perpetuals. The other five cover USDT perpetuals. OKX and Gate.io contract counts are converted to base quantities. The dYdX mark uses the oracle price. Missing values appear as “—”.
+
+Use read-only credentials and keep secrets out of TOML. For Aster, set `ASTER_USER` to the main address and `ASTER_AGENT_KEY` to the private key of a registered, dedicated API wallet. Never supply your main wallet private key.
+
+For dYdX, replace `dydx1...` with a public address and select a subaccount (default 0). Both `--account work` and `account = "work"` select `BYBIT_WORK_API_KEY` and `BYBIT_WORK_API_SECRET` for Bybit. Aliases are uppercased and hyphens become underscores.
+
+```sh
+perpetui --exchange gate --public --symbol BTC
+perpetui --exchange dydx --wallet-address "$DYDX_ADDRESS" --subaccount 0
+perpetui --exchange bybit --account work
+```
+
+```toml
+[[accounts]]
+id = "dydx-main"
+exchange = "dydx"
+wallet_address = "dydx1..."
+subaccount = 0
+
+[[accounts]]
+id = "bybit-work"
+exchange = "bybit"
+account = "work"
+```
+
+## Variational Omni
+
+Run `perpetui --exchange variational --public --symbol BTC --interval 1m` to view perpetual marks and 24-hour turnover. The [public API](https://docs.variational.io/technical-documentation/api) has no historical trade candles. Charts aggregate observed mark prices while the symbol is open. Gaps and per-candle volume remain unavailable. Samples disappear on exit.
+
+Positions require mainnet access to the early-access [Omni API](https://docs.variational.io/api-documentation/usage). Set `VARIATIONAL_API_SEED` to a read-only API key’s 32-byte Ed25519 seed in hex and omit `--public`. Never supply a wallet private key. After HTTP 401 or 403, correct the credentials and restart.
 
 ## Hyperliquid
 

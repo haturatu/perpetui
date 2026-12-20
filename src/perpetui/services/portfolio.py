@@ -182,12 +182,14 @@ class PortfolioService:
     @staticmethod
     def margin_by_venue(
         positions: list[PortfolioPosition],
-    ) -> dict[tuple[str, str], Decimal]:
+    ) -> dict[tuple[str, str], Decimal | None]:
         """Margin remains segregated by venue and denomination."""
-        margins: dict[tuple[str, str], Decimal] = {}
+        margins: dict[tuple[str, str], Decimal | None] = {}
         for item in positions:
             key = (item.account.exchange, item.position.settlement.upper())
-            margins[key] = margins.get(key, Decimal(0)) + item.position.margin
+            total = margins.get(key, Decimal(0))
+            margin = item.position.margin
+            margins[key] = None if total is None or margin is None else total + margin
         return margins
 
     def usd_pnl(self, positions: list[PortfolioPosition]) -> Decimal | None:

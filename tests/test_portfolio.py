@@ -126,3 +126,21 @@ async def test_no_position_snapshot_is_not_an_error() -> None:
         assert portfolio.view() == []
     finally:
         await portfolio.close()
+
+
+def test_missing_margin_invalidates_only_its_venue_total():
+    from dataclasses import replace
+
+    from perpetui.services.portfolio import PortfolioPosition
+
+    p = position("BTC", "LONG", "1")
+    missing = replace(p, liquidation=None, margin=None, leverage=None)
+    assert missing.roe is None
+    rows = [
+        PortfolioPosition(AccountRef(name, name), item)
+        for name, item in [("a", p), ("a", missing), ("a", p), ("b", p)]
+    ]
+    assert PortfolioService.margin_by_venue(rows) == {
+        ("a", "USDT"): None,
+        ("b", "USDT"): Decimal(10),
+    }
