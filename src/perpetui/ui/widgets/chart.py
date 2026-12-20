@@ -17,6 +17,7 @@ from perpetui.ui.widgets.chart_plot import MUTED, build_chart, candle_window
 class CandleChart(Widget):
     market: Market | None = None
     entry: Decimal | None = None
+    price_lines: tuple[tuple[str, Decimal], ...] = ()
     message = "Loading market data…"
     bars_visible = 0
     price_zoom = 1
@@ -51,6 +52,7 @@ class CandleChart(Widget):
 
     def reset_market(self) -> None:
         self.market, self.entry = None, None
+        self.price_lines = ()
         self._market_key = None
         self._store.reset([])
         self.cursor_time, self.time_zoom = None, 1
@@ -206,6 +208,7 @@ class CandleChart(Widget):
         key = (
             self.market,
             self.entry,
+            self.price_lines,
             width,
             height,
             self.price_zoom,
@@ -228,6 +231,7 @@ class CandleChart(Widget):
                 self.detail,
                 self.cursor_time,
                 self.time_zoom,
+                price_lines=self.price_lines,
             )
             self._cache_key = key
         label_width = max(12, len(price(max(bar.high for bar in candles))) + 2)

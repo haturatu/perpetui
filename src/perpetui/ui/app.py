@@ -29,7 +29,7 @@ from perpetui.services.positions import PositionsService
 from perpetui.ui.formatting import compact, price
 from perpetui.ui.layout import LAYOUT_MODES
 from perpetui.ui.state import WorkspaceState
-from perpetui.ui.theme import ACCENT, DOWN, MUTED, UP
+from perpetui.ui.theme import ACCENT, DOWN, MUTED, STOP, UP
 from perpetui.ui.widgets.adaptive_grid import AdaptiveGrid
 from perpetui.ui.widgets.chart import CandleChart
 from perpetui.ui.widgets.chart_panel import ChartFrame, ChartPanel, ExtraChart
@@ -77,6 +77,7 @@ class TradingApp(ChartWorkspace, App[None]):
         Binding("plus,equals", "price_zoom(1)", "Price +"),
         Binding("minus", "price_zoom(-1)", "Price −"),
         Binding("0", "price_zoom(0)", "Reset"),
+        Binding("o", "price_lines", "Price lines", show=False),
         Binding("v", "candle_detail", "Style"),
         *[
             Binding(str(index), f"select_chart({index})", "Select chart", show=False)
@@ -119,6 +120,7 @@ class TradingApp(ChartWorkspace, App[None]):
         self._generation = 0
         self._switching = False
         self._closing = False
+        self.show_price_lines = True
         self.workspace = WorkspaceState()
         self.workspace.chart_count = self.workspace.desired_chart_count = 1
         self._layout_worker = None
@@ -392,6 +394,10 @@ class TradingApp(ChartWorkspace, App[None]):
         )
 
     def _entry_for(self, symbol: str, exchange: str | None = None) -> Decimal | None:
+        p = self._position_for(symbol, exchange)
+        return p.entry if p else None
+
+    def _position_for(self, symbol, exchange=None, network=None):
         if exchange is None:
             exchange = (
                 self._active_frame().session.hub.client.exchange
@@ -403,9 +409,62 @@ class TradingApp(ChartWorkspace, App[None]):
             for p in self.positions
             if p.symbol == symbol
             and (self.portfolio is None or p.account.exchange == exchange.lower())
+            and (self.portfolio is None or network is None or p.account.network == network)
         ]
         selected = next((p for p in matches if p.id == self._selected_id), None)
-        return (selected or matches[0]).entry if matches else None
+        return (selected or matches[0]) if matches else None
+
+    def _sync_price_lines(self, panel):
+        chart = panel.query_one(CandleChart)
+        hub = panel.session.hub
+        network = next(
+            (
+                key.partition(":")[2] or "mainnet"
+                for key, value in self._market_hubs.items()
+                if value is hub
+            ),
+            "mainnet",
+        )
+        position = self._position_for(panel.symbol, hub.client.exchange, network)
+        panel.set_entry(position.entry if position else None)
+        lines = []
+        if self.show_price_lines and position:
+            service = (
+                self.positions_service
+                if self.portfolio is None
+                else self.portfolio.services[position.account.id]
+            )
+            stops = set(position.stop_prices)
+            stops.update(service.stop_prices.get((position.symbol, position.side), ()))
+            lines.extend(("SL", value) for value in sorted(stops) if value > 0)
+            if position.liquidation and position.liquidation > 0:
+                lines.append(("LIQ", position.liquidation))
+        if chart.price_lines != tuple(lines):
+            chart.price_lines = tuple(lines)
+            chart.refresh()
+        subtitle = Text()
+        for label, value in lines:
+            subtitle.append(f" {label} {price(value)} ", style=DOWN if label == "LIQ" else STOP)
+        panel.border_subtitle = subtitle if lines else ""
+
+    def _sync_all_lines(self):
+        for panel in self.query(ChartPanel):
+            self._sync_price_lines(panel)
+
+    def action_price_lines(self):
+        self.show_price_lines = not self.show_price_lines
+        self._sync_all_lines()
+        if self.show_price_lines:
+            self._poll_stops()
+        self._status()
+
+    def _poll_stops(self):
+        if self.show_price_lines:
+            services = (
+                self.portfolio.services.values() if self.portfolio else [self.positions_service]
+            )
+            for service in services:
+                service.poll_stops()
 
     def _market_hub_for(self, exchange: str, account_id: str | None = None) -> MarketFeedHub:
         exchange = exchange.lower()
@@ -595,6 +654,7 @@ class TradingApp(ChartWorkspace, App[None]):
     def refresh_data(self) -> None:
         if self._switching or not self._view_ready():
             return
+        self._poll_stops()
         for panel in self.query(ExtraChart):
             panel.refresh_data()
         if self.portfolio is not None:
@@ -653,10 +713,6 @@ class TradingApp(ChartWorkspace, App[None]):
             self._initial_selection = True
             self._start_extra_defaults()
         self._render_positions()
-        for panel in self.query(ChartPanel):
-            panel.set_entry(
-                self._entry_for(panel.symbol, panel.session.hub.client.exchange.lower())
-            )
         self._status()
 
     @on(Select.Changed, "#position-scope")
@@ -709,8 +765,6 @@ class TradingApp(ChartWorkspace, App[None]):
                 self.load_market()
             self._start_extra_defaults()
         self._render_positions()
-        for panel in self.query(ChartPanel):
-            panel.set_entry(self._entry_for(panel.symbol))
         self._status()
 
     def _start_extra_defaults(self) -> None:
@@ -776,6 +830,7 @@ class TradingApp(ChartWorkspace, App[None]):
             error,
             portfolio=self.portfolio,
         )
+        self._sync_all_lines()
         self._update_positions_layout()
 
     def _update_positions_layout(self) -> None:
@@ -849,6 +904,15 @@ class TradingApp(ChartWorkspace, App[None]):
         if self.client.authenticated or self.portfolio is not None:
             message += " · " + _("{count} positions", count=len(self.positions))
         flags = []
+        if not self.show_price_lines:
+            flags.append(_("Price lines off"))
+        elif any(
+            s.stop_error
+            for s in (
+                self.portfolio.services.values() if self.portfolio else [self.positions_service]
+            )
+        ):
+            flags.append(_("Stop orders unavailable"))
         if self.workspace.all_timeframes:
             flags.append(_("ALL TF: ON"))
         if self.workspace.cursor_sync:
@@ -886,6 +950,7 @@ class TradingApp(ChartWorkspace, App[None]):
                     self.notify(str(exc), severity="error")
             elif pane.symbol != position.symbol:
                 pane.change(symbol=position.symbol)
+            self._sync_all_lines()
 
     @on(SymbolSearch.Chosen)
     def submit_symbol(self, event: SymbolSearch.Chosen) -> None:
@@ -939,6 +1004,7 @@ class TradingApp(ChartWorkspace, App[None]):
     def action_refresh(self) -> None:
         if self._switching:
             return
+        self._poll_stops()
         if self.portfolio is not None:
             self.load_portfolio(restart_stream=True)
         elif self.client.authenticated and not self.positions_service.busy:
