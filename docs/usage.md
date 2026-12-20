@@ -81,6 +81,7 @@ Approximate terminal sizes for multiple charts are 80 × 24 for two panes, 160 �
 | `0` | Reset price-axis zoom |
 | `Ctrl + ↑` / `Ctrl + ↓` | Increase/decrease the number of displayed candles |
 | `v` | Switch between FINE / SOLID rendering |
+| `o` | Show or hide stop and liquidation lines on all charts (on by default) |
 | `z` | Maximize / restore chart |
 | `p` / `Shift + P` | Toggle positions manually / restore automatic visibility |
 | `?` | Show keyboard shortcuts |
@@ -113,6 +114,14 @@ FINE uses Braille markers, dividing each character into a 2 × 4 grid to render 
 Braille dot thickness and appearance depend on the font. Price movements smaller than the current screen resolution overlap, so press `+` to zoom the price axis if you need more detail.
 
 The yellow `E` on the chart marks a position's entry price. Timestamps use the terminal's local time.
+
+### Stop orders and liquidation prices
+
+Orange `SL` marks the trigger price of a protective stop. Red `LIQ` marks the liquidation price reported by the exchange. Horizontal lines appear within the visible price range. The lower chart border also lists prices outside that range. When accounts or hedge positions share a symbol, select a position row to show its levels alongside its entry price.
+
+Both lines are on by default. Press `o` to toggle them together across all charts. The entry line and exchange orders are unaffected.
+
+A trigger price may differ from the eventual fill price. Order lists refresh periodically over REST, so changes can take time to appear. Missing prices are omitted. Lighter requires an authorization token for active orders. For account index 42, set `LIGHTER_AUTH_TOKEN_42` or `LIGHTER_TESTNET_AUTH_TOKEN_42` on testnet. Tokens are only sent to the official endpoints.
 
 ### Position PnL
 
