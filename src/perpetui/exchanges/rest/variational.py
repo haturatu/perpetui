@@ -9,7 +9,7 @@ from dataclasses import replace
 from Crypto.Signature import eddsa  # nosec B413
 
 from perpetui.domain.intervals import INTERVAL_SECONDS
-from perpetui.domain.models import Candle, Market, number
+from perpetui.domain.models import Candle, Market, StopOrder, number
 from perpetui.errors import ExchangeError
 from perpetui.exchanges.rest.base import RestClient, snapshot
 
@@ -127,6 +127,18 @@ class Variational(RestClient):
     async def history(self, symbol, interval, before, limit=500):
         bars = self._samples.get((self.normalize_symbol(symbol), interval), ())
         return [bar for bar in bars if bar.time < before][-limit:]
+
+    async def stop_orders(self, positions):
+        path = "/v1/orders"
+        headers = signed_headers(self.auth["API_SEED"], time.time_ns() // 1000000, path)
+        data = await self._read("https://api.omni.variational.io" + path, headers)
+        return [
+            StopOrder.closing(self.normalize_symbol(r["symbol"]), r["side"], r["trigger_price"])
+            for r in data["results"]
+            if r["symbol"].endswith("-PERP")
+            and r["status"] == "untriggered"
+            and (r["type"] == "stop_loss" or (r["type"] == "stop_limit" and r.get("reduce_only")))
+        ]
 
     async def open_positions(self):
         headers = signed_headers(self.auth["API_SEED"], time.time_ns() // 1000000)

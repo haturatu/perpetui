@@ -167,6 +167,7 @@ class RestClient:
         margin=None,
         mode=None,
         settlement=None,
+        stop=None,
     ):
         size = number(size)
         symbol = self.normalize_symbol(symbol)
@@ -187,6 +188,7 @@ class RestClient:
             contract_size=Decimal(1),
             settlement=settlement or self.quote,
             reported_pnl=optional_number(pnl),
+            stop_prices=(trigger,) if (trigger := optional_number(stop)) and trigger > 0 else (),
         )
 
     async def stream_market(self, seed: Market) -> AsyncIterator[MarketEvent]:

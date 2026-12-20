@@ -16,6 +16,7 @@ from perpetui.domain.models import (
     Candle,
     Market,
     Positions,
+    StopOrder,
     number,
 )
 from perpetui.errors import ExchangeError
@@ -127,6 +128,25 @@ class HyperliquidClient(HyperliquidClientStreams):
             for coin, data in (await self._load_metadata()).items()
             if not data.get("isDelisted")
         )
+
+    async def stop_orders(self, positions):
+        orders = []
+        for dex in {p.symbol.partition(":")[0] if ":" in p.symbol else "" for p in positions}:
+            rows = await self._info("frontendOpenOrders", user=self.account.address, dex=dex)
+            for r in rows:
+                if not (
+                    r.get("reduceOnly")
+                    and r.get("isTrigger")
+                    and r["orderType"] in {"Stop Market", "Stop Limit"}
+                ):
+                    continue
+                coin = r["coin"]
+                if dex and ":" not in coin:
+                    coin = f"{dex}:{coin}"
+                orders.append(
+                    StopOrder(coin, {"A": "LONG", "B": "SHORT"}[r["side"]], number(r["triggerPx"]))
+                )
+        return orders
 
     async def positions(self) -> Positions:
         if not self.account:

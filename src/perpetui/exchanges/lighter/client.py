@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from decimal import Decimal
 from typing import Any
@@ -17,6 +18,7 @@ from perpetui.domain.models import (
     Candle,
     Market,
     Positions,
+    StopOrder,
     number,
 )
 from perpetui.errors import ExchangeError
@@ -62,6 +64,10 @@ class LighterClient(LighterClientStreams):
         self.streaming = streaming
         self.position_streaming = streaming and self.authenticated
         base_url = (base_url or (TESTNET_URL if testnet else MAINNET_URL)).rstrip("/")
+        self._order_token = None
+        if account and base_url == (TESTNET_URL if testnet else MAINNET_URL):
+            prefix = "LIGHTER_TESTNET" if testnet else "LIGHTER"
+            self._order_token = os.getenv(f"{prefix}_AUTH_TOKEN_{account.account_index}")
         self.websocket_url = (
             websocket_url
             or base_url.replace("https://", "wss://").replace("http://", "ws://") + "/stream"
@@ -148,6 +154,28 @@ class LighterClient(LighterClientStreams):
             for symbol, row in (await self._load_metadata()).items()
             if row.get("status") == "active" and not row.get("market_config", {}).get("hidden")
         )
+
+    async def stop_orders(self, positions):
+        if not self._order_token:
+            return []
+        response = await self._http.get(
+            "/api/v1/accountActiveOrders",
+            params={"account_index": self.account.account_index},
+            headers={"authorization": self._order_token},
+        )
+        response.raise_for_status()
+        rows = response.json()["orders"]
+        return [
+            StopOrder(
+                self._by_id[int(r["market_index"])]["symbol"],
+                "LONG" if r["is_ask"] else "SHORT",
+                number(r["trigger_price"]),
+            )
+            for r in rows
+            if r.get("reduce_only")
+            and r["type"] in {"stop-loss", "stop-loss-limit"}
+            and int(r["market_index"]) in self._by_id
+        ]
 
     async def positions(self) -> Positions:
         if not self.account:

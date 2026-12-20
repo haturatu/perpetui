@@ -103,6 +103,7 @@ class DemoClient:
                     "Isolated",
                     Decimal("3518.42"),
                     Decimal(".01"),
+                    stop_prices=(Decimal("3488"),),
                 ),
                 Position(
                     "2",
@@ -116,6 +117,7 @@ class DemoClient:
                     "Cross",
                     Decimal("97428.60"),
                     Decimal(".001"),
+                    stop_prices=(Decimal("98200"),),
                 ),
                 Position(
                     "3",
@@ -129,6 +131,7 @@ class DemoClient:
                     "Isolated",
                     Decimal("176.82"),
                     Decimal(".1"),
+                    stop_prices=(Decimal("174"),),
                 ),
             ]
         )

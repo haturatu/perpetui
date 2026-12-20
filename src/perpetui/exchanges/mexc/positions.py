@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import replace
 from typing import Any
 
-from perpetui.domain.models import Position, Positions, number, optional_number
+from perpetui.domain.models import Position, Positions, StopOrder, number, optional_number
 from perpetui.errors import MEXCError
 from perpetui.i18n import _
 
@@ -144,6 +144,18 @@ class PositionBook:
 
 
 class MEXCPositions:
+    async def stop_orders(self, positions):
+        held = {p.id: p for p in positions}
+        data = await self._get("/api/v1/private/stoporder/open_orders", signed=True)
+        rows = data["resultList"] if isinstance(data, dict) else data
+        return [
+            StopOrder(p.symbol, p.side, number(r["stopLossPrice"]))
+            for r in rows
+            if r.get("stopLossPrice")
+            and (p := held.get(str(r["positionId"])))
+            and p.symbol == r["symbol"]
+        ]
+
     async def positions(self) -> Positions:
         if not self.authenticated:
             return Positions([])

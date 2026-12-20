@@ -2,7 +2,7 @@ import hmac
 import time
 from urllib.parse import urlencode
 
-from perpetui.domain.models import number
+from perpetui.domain.models import StopOrder, number
 from perpetui.exchanges.rest.base import RestClient
 
 
@@ -31,6 +31,8 @@ class Bybit(RestClient):
 
     async def pages(self, path, private=False):
         params = {"category": "linear", "limit": 200 if private else 1000}
+        if path == "/order/realtime":
+            params["limit"] = 50
         if private:
             params["settleCoin"] = "USDT"
         rows = []
@@ -83,6 +85,23 @@ class Bybit(RestClient):
             r["turnover24h"],
         )
 
+    async def stop_orders(self, positions):
+        rows = await self.pages("/order/realtime", True)
+        return [
+            StopOrder.closing(self.normalize_symbol(r["symbol"]), r["side"], r["triggerPrice"])
+            for r in rows
+            if r.get("orderStatus") == "Untriggered"
+            and r["symbol"].endswith("USDT")
+            and (
+                r.get("stopOrderType") in {"StopLoss", "PartialStopLoss"}
+                or (
+                    r.get("stopOrderType") == "Stop"
+                    and r.get("reduceOnly")
+                    and (r["side"], int(r["triggerDirection"])) in {("Buy", 1), ("Sell", 2)}
+                )
+            )
+        ]
+
     async def open_positions(self):
         return [
             self.position(
@@ -95,6 +114,7 @@ class Bybit(RestClient):
                 liq=r.get("liqPrice"),
                 leverage=r.get("leverage"),
                 margin=r.get("positionIM"),
+                stop=r.get("stopLoss"),
             )
             for r in await self.pages("/position/list", True)
             if number(r["size"]) and r["symbol"].endswith("USDT")
